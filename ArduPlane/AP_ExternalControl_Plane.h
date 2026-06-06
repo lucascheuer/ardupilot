@@ -21,7 +21,16 @@ public:
         Sets the target airspeed.
     */
     bool set_airspeed(const float airspeed) override WARN_IF_UNUSED;
-
+    /*
+      Sets actuator output.
+    */
+    bool set_actuator_output(const float actuator[], uint8_t num_motors) override WARN_IF_UNUSED;
+private:
+    /*
+      Return true if Copter is ready to handle external control data.
+      Currently checks mode and arm states.
+    */
+    bool ready_for_external_control() WARN_IF_UNUSED;
 };
 
 #endif // AP_EXTERNAL_CONTROL_ENABLED

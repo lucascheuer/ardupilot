@@ -38,4 +38,27 @@ bool AP_ExternalControl_Plane::set_airspeed(const float airspeed)
 #endif
 }
 
+bool AP_ExternalControl_Plane::set_actuator_output(const float actuator[], uint8_t num_motors)
+{
+    if (!ready_for_external_control()) {
+        return false;
+    }
+
+    if (actuator == nullptr) {
+        return false;
+    }
+
+    if (num_motors > AP_MOTORS_MAX_NUM_MOTORS) {
+        return false;
+    }
+
+    plane.mode_guided.set_actuator_mode(actuator, num_motors);
+    return true;
+}
+
+bool AP_ExternalControl_Plane::ready_for_external_control()
+{
+    return plane.get_mode() == Mode::Number::GUIDED && plane.arming.is_armed();
+}
+
 #endif // AP_EXTERNAL_CONTROL_ENABLED
