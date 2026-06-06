@@ -1,6 +1,11 @@
 #include "mode.h"
 #include "Plane.h"
 
+struct {
+    uint32_t update_time_ms;
+    float actuator[16];
+} static guided_actuator_state;
+
 bool ModeGuided::_enter()
 {
     plane.guided_throttle_passthru = false;
@@ -29,6 +34,10 @@ bool ModeGuided::_enter()
 
 void ModeGuided::update()
 {
+    if (guided_mode == SubMode::Actuator)
+    {
+        return;
+    }
 #if HAL_QUADPLANE_ENABLED
     if (plane.auto_state.vtol_loiter && plane.quadplane.available()) {
         plane.quadplane.guided_update();
@@ -198,5 +207,44 @@ void ModeGuided::update_target_altitude()
 #endif // AP_PLANE_OFFBOARD_GUIDED_SLEW_ENABLED
         {
         Mode::update_target_altitude();
+    }
+}
+
+
+void ModeGuided::set_actuator_mode(const float actuator[], uint8_t num_motors)
+{
+    if (actuator == nullptr) {
+        return;
+    }
+
+    if (num_motors > AP_MOTORS_MAX_NUM_MOTORS) {
+        return;
+    }
+
+    if (guided_mode != SubMode::Actuator) {
+        guided_mode = SubMode::Actuator;
+    }
+
+    guided_actuator_state.update_time_ms = millis();
+    const uint8_t copy_count = MIN(num_motors, 16);
+    memcpy(guided_actuator_state.actuator, actuator, copy_count * sizeof(float));
+    if (copy_count < AP_MOTORS_MAX_NUM_MOTORS) {
+        memset(&guided_actuator_state.actuator[copy_count], 0, (16 - copy_count) * sizeof(float));
+    }
+
+}
+
+void ModeGuided::output()
+{
+    if (guided_mode == SubMode::Actuator)
+    {
+        uint32_t tnow = millis();
+        if (tnow - guided_actuator_state.update_time_ms > plane.g2.guided_timeout * 1000) {
+            guided_mode = SubMode::WP;
+        }
+        for (uint8_t ii = 0; ii < 16; ii++) {
+            const int16_t clamped_cmd = constrain_int16(int16_t(guided_actuator_state.actuator[ii]), 500, 2500);
+            SRV_Channels::set_output_pwm_chan(ii, clamped_cmd);
+        }
     }
 }

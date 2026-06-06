@@ -384,11 +384,18 @@ public:
 
     void update_target_altitude() override;
 
+    void set_actuator_mode(const float actuator[], uint8_t num_motors);
+
+    void output();
+
 #if AP_PLANE_SYSTEMID_ENABLED
     // does this mode support fixed wing systemid?
     bool supports_fw_systemid() const override { return true; }
 #endif
-
+    enum class SubMode {
+        WP,
+        Actuator,
+    };
 protected:
 
     bool _enter() override;
@@ -396,9 +403,11 @@ protected:
 #if AP_QUICKTUNE_ENABLED
     bool supports_quicktune() const override { return true; }
 #endif
+    void write_to_actuators();
 
 private:
     float active_radius_m;
+    SubMode guided_mode = SubMode::WP;
 };
 
 class ModeCircle: public Mode
