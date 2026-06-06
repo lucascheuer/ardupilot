@@ -1053,7 +1053,10 @@ void Plane::servos_output(void)
     }
 
     SRV_Channels::calc_pwm();
-
+    if (plane.get_mode() == Mode::Number::GUIDED)
+    {
+        plane.mode_guided.output();
+    }
     SRV_Channels::output_ch_all();
 
     srv.push();

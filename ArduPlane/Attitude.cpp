@@ -430,6 +430,11 @@ void Plane::stabilize_yaw()
 void Plane::stabilize()
 {
     uint32_t now = AP_HAL::millis();
+
+    if (control_mode == &mode_guided)
+    {
+        return;
+    }
 #if HAL_QUADPLANE_ENABLED
     if (quadplane.available()) {
         quadplane.transition->set_FW_roll_pitch(nav_pitch_cd, nav_roll_cd);
